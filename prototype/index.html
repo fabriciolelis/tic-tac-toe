@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTÓTIPO — Jogo da velha</title>
+<!-- PROTOTYPE, THROWAWAY. Three structurally different variants of the board and room flow,
+     switchable via ?variant=A|B|C. In-memory state, no server: the second browser is simulated. -->
+<style>
+:root{--bg:#f6f5f2;--fg:#1c1b19;--muted:#6f6b63;--card:#fff;--line:#d9d5cc;--x:#d1495b;--o:#1f7a8c}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg);padding-bottom:110px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:10px 16px}
+button.primary{background:var(--fg);color:#fff;border-color:var(--fg)}
+button:disabled{cursor:default}
+.muted{color:var(--muted)} .X{color:var(--x)} .O{color:var(--o)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(360px,90vw);aspect-ratio:1}
+.cell{font-size:56px;font-weight:700;padding:0;min-height:0}
+.cell.win{background:#ffe9a8}
+.link{font-family:monospace;background:#eee9df;border-radius:6px;padding:8px 10px;word-break:break-all}
+#sim{position:fixed;left:12px;bottom:12px;background:#fff8d6;border:1px dashed #a88b00;border-radius:8px;padding:8px;font-size:13px;max-width:300px}
+#sim button{padding:4px 8px;font-size:13px}
+#sim pre{margin:6px 0 0;font-size:11px}
+#switcher{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;border-radius:999px;display:flex;align-items:center;gap:10px;padding:6px 10px;box-shadow:0 4px 16px #0005;white-space:nowrap;z-index:9}
+#switcher button{background:#333;color:#fff;border:0;border-radius:999px;padding:4px 12px}
+/* A: one step per screen */
+.a{max-width:440px;margin:0 auto;padding:32px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
+.a .big{width:100%;padding:22px;font-size:20px}
+.a .score{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;width:100%;font-size:28px;font-weight:700}
+.a .score small{display:block;font-size:13px;font-weight:400}
+/* B: dashboard with sidebar */
+.b{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+.b aside{background:var(--card);border-right:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:18px}
+.b main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.b .tabs button{flex:1}
+.b table{width:100%;border-collapse:collapse}.b td{padding:4px 0;border-bottom:1px solid var(--line)}
+@media(max-width:700px){.b{grid-template-columns:1fr}.b aside{border-right:0;order:2}}
+/* C: full-screen board, turn = colour, overlays */
+.c{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#15161a;color:#fff;transition:box-shadow .2s;padding:20px}
+.c.tX{box-shadow:inset 0 0 0 14px var(--x)} .c.tO{box-shadow:inset 0 0 0 14px var(--o)}
+.c button{background:#2a2c33;color:#fff;border-color:#444}.c button.primary{background:#fff;color:#15161a;border-color:#fff}
+.c .stage{position:relative}
+.c .board{width:min(70vh,92vw);gap:6px;background:#3a3c44}
+.c .cell{background:#15161a;border:0;border-radius:0;color:#fff;font-size:min(14vh,19vw);font-weight:200}
+.c .cell.X{color:var(--x)} .c .cell.O{color:#4fc3d9} .c .cell.win{background:#3b3416}
+.c .overlay{position:absolute;inset:0;background:#15161aee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+.c .overlay .link{background:#2a2c33}
+.c .corner{position:fixed;top:24px;font-size:22px;font-weight:700;letter-spacing:2px}
+.c .l{left:28px}.c .r{right:28px}
+.c .modes{position:fixed;top:24px;left:50%;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sim"></div>
+<div id="switcher"></div>
+<script>
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const s={}; // whole prototype state
+function reset(mode){Object.assign(s,{mode,room:null,seat:null,opponent:false,copied:false,score:{X:0,O:0,draw:0}});newMatch()}
+function newMatch(){s.board=Array(9).fill('');s.turn='X';s.result=null;s.line=[]}
+function move(i){
+  if(s.board[i]||s.result)return;
+  s.board[i]=s.turn;
+  const l=LINES.find(l=>l.every(c=>s.board[c]===s.turn));
+  if(l){s.result=s.turn;s.line=l;s.score[s.turn]++}
+  else if(s.board.every(Boolean)){s.result='draw';s.score.draw++}
+  else s.turn=s.turn==='X'?'O':'X';
+}
+const act={
+  home:()=>reset(null), local:()=>reset('local'), online:()=>reset('online'),
+  create:()=>{s.room='K7QF2M';s.seat='X'}, join:()=>{s.mode='online';s.room='K7QF2M';s.seat='O';s.opponent=true},
+  copy:()=>{s.copied=true}, opponentJoins:()=>{s.opponent=true},
+  opponentMoves:()=>{const free=s.board.map((v,i)=>v?null:i).filter(i=>i!==null);move(free[Math.floor(Math.random()*free.length)])},
+  again:newMatch
+};
+const playing=()=>s.mode==='local'||(s.mode==='online'&&s.room&&s.opponent);
+const myTurn=()=>s.mode==='local'||s.turn===s.seat;
+const url=()=>'https://jogodavelha.example/sala/'+s.room;
+function status(){
+  if(s.result==='draw')return 'Deu velha!';
+  if(s.result)return s.mode==='online'?(s.result===s.seat?'Você venceu!':'Você perdeu.'):`${s.result} venceu!`;
+  if(s.mode==='online')return myTurn()?`Sua vez (${s.seat})`:`Vez do adversário (${s.turn})`;
+  return `Vez de ${s.turn}`;
+}
+const btn=(a,label,cls='')=>`<button class="${cls}" data-act="${a}">${label}</button>`;
+const board=()=>`<div class="board">${s.board.map((v,i)=>`<button class="cell ${v} ${s.line.includes(i)?'win':''}" data-cell="${i}" aria-label="casa ${i+1}" ${v||s.result||!playing()||!myTurn()?'disabled':''}>${v}</button>`).join('')}</div>`;
+const copy=()=>btn('copy',s.copied?'Link copiado ✓':'Copiar link','primary');
+
+function VariantA(){
+  if(!s.mode)return `<div class="a"><h1>Jogo da velha</h1>${btn('local','Jogar neste aparelho','big primary')}${btn('online','Jogar online com um amigo','big')}</div>`;
+  const back=btn('home','← Início');
+  if(s.mode==='online'&&!s.room)return `<div class="a">${back}<h2>Jogar online</h2><p class="muted">Crie uma sala e mande o link para quem vai jogar com você.</p>${btn('create','Criar sala','big primary')}</div>`;
+  if(s.mode==='online'&&!s.opponent)return `<div class="a">${back}<h2>Convide seu adversário</h2><div class="link">${url()}</div>${copy()}<p class="muted">Aguardando o adversário entrar…</p></div>`;
+  const name=m=>s.mode==='online'?(m===s.seat?'Você':'Adversário'):'Jogador '+m;
+  return `<div class="a">${back}<div class="score"><div class="X">${s.score.X}<small>${name('X')} · X</small></div><div class="muted">${s.score.draw}<small>velhas</small></div><div class="O">${s.score.O}<small>${name('O')} · O</small></div></div><h2>${status()}</h2>${board()}${s.result?btn('again','Jogar de novo','big primary'):''}</div>`;
+}
+function VariantB(){
+  const who=m=>s.mode==='online'?(m===s.seat?'você':s.opponent?'adversário':'livre'):'jogador';
+  const roomBox=s.mode!=='online'?'':!s.room?`${btn('create','Criar sala','primary')}`:`<div><b>Sala ${s.room}</b><div class="link">${url()}</div></div>${copy()}<table><tr><td class="X">X</td><td>${who('X')}</td></tr><tr><td class="O">O</td><td>${who('O')}</td></tr></table>`;
+  const moves=s.board.filter(Boolean).length;
+  return `<div class="b"><aside><h2 style="margin:0">Jogo da velha</h2>
+   <div class="row tabs">${btn('local','Local',s.mode!=='online'?'primary':'')}${btn('online','Online',s.mode==='online'?'primary':'')}</div>${roomBox}
+   <div><b>Placar</b><table><tr><td class="X">X</td><td>${s.score.X}</td></tr><tr><td class="O">O</td><td>${s.score.O}</td></tr><tr><td>Velhas</td><td>${s.score.draw}</td></tr></table></div></aside>
+   <main><h2>${s.mode==='online'&&!s.opponent?(s.room?'Aguardando adversário…':'Crie uma sala para começar'):status()}</h2>${board()}<div class="muted">${moves} de 9 casas</div>${s.result?btn('again','Nova partida','primary'):''}</main></div>`;
+}
+function VariantC(){
+  let o='';
+  if(s.mode==='online'&&!s.room)o=`<h2>Jogar à distância</h2>${btn('create','Criar sala','primary')}`;
+  else if(s.mode==='online'&&!s.opponent)o=`<h2>Você é o X.<br>Chame o O.</h2><div class="link">${url()}</div>${copy()}<p>Aguardando…</p>`;
+  else if(s.result)o=`<h1 class="${s.result}">${status()}</h1>${btn('again','Revanche','primary')}`;
+  const tally=m=>`${m} ${'●'.repeat(s.score[m])||'–'}`;
+  return `<div class="c ${playing()&&!s.result?'t'+s.turn:''}"><div class="corner l X">${tally('X')}</div><div class="corner r" style="color:#4fc3d9">${tally('O')}</div>
+  <div class="row modes">${btn('local','Local',s.mode!=='online'?'primary':'')}${btn('online','Online',s.mode==='online'?'primary':'')}</div>
+  <div class="stage">${board()}${o?`<div class="overlay">${o}</div>`:''}</div><div>${playing()&&!s.result?status():'&nbsp;'}</div></div>`;
+}
+const VARIANTS={A:['Passo a passo',VariantA],B:['Painel lateral',VariantB],C:['Tabuleiro em tela cheia',VariantC]};
+let v=new URLSearchParams(location.search).get('variant');if(!VARIANTS[v])v='A';
+function setVariant(d){const k=Object.keys(VARIANTS);v=k[(k.indexOf(v)+d+k.length)%k.length];history.replaceState(null,'','?variant='+v);if(v!=='A'&&!s.mode)reset('local');render()}
+function render(){
+  document.getElementById('app').innerHTML=VARIANTS[v][1]();
+  const sim=[];
+  if(s.mode==='online'&&s.room&&!s.opponent)sim.push(btn('opponentJoins','Adversário entra'));
+  if(s.mode==='online'&&playing()&&!s.result&&!myTurn())sim.push(btn('opponentMoves','Adversário joga'));
+  if(!s.room)sim.push(btn('join','Abrir um link de convite'));
+  document.getElementById('sim').innerHTML=`<b>Simulador (não faz parte do design)</b><div class="row">${sim.join('')}</div><pre>${JSON.stringify({mode:s.mode,room:s.room,seat:s.seat,turn:s.turn,result:s.result,score:s.score})}\n[${s.board.map(c=>c||'·').join('')}]</pre>`;
+  document.getElementById('switcher').innerHTML=`<button data-v="-1">←</button><span>${v} — ${VARIANTS[v][0]}</span><button data-v="1">→</button>`;
+}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.v)return setVariant(+t.dataset.v);
+  if(t.dataset.cell)move(+t.dataset.cell);else if(t.dataset.act)act[t.dataset.act]();render()});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')setVariant(-1);if(e.key==='ArrowRight')setVariant(1)});
+reset(v==='A'?null:'local');render();
+</script>
+</body>
+</html>
