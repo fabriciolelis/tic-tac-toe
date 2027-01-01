@@ -1,6 +1,6 @@
 # Tic-tac-toe
 
-A two-player tic-tac-toe game, played locally in one browser or online between two browsers.
+A two-player tic-tac-toe game, played locally in one browser or online between two browser tabs.
 
 ## Language
 
@@ -17,9 +17,9 @@ The symbol a player places on the board: X or O.
 _Avoid_: Symbol, piece, token
 
 **Room**:
-The online meeting place for two browsers, joined through a shareable link, where matches are played.
+The online meeting place for two browser tabs, joined through a shareable link, where matches are played.
 _Avoid_: Lobby, session, channel
 
 **Seat**:
-One of the two positions in a room, X or O, held by exactly one browser.
+One of the two positions in a room, X or O, held by exactly one browser tab.
 _Avoid_: Slot, player slot, side
