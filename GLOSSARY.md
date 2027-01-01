@@ -23,3 +23,11 @@ _Avoid_: Lobby, session, channel
 **Seat**:
 One of the two positions in a room, X or O, held by exactly one browser tab.
 _Avoid_: Slot, player slot, side
+
+**Rematch**:
+Another match in the same room between the same seats, started once both players ask for it.
+_Avoid_: Replay, revanche, new game
+
+**Scoreboard**:
+The running count of wins for X, wins for O and draws across consecutive matches.
+_Avoid_: Score, placar, tally
