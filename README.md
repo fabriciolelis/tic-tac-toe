@@ -1,10 +1,33 @@
 # Tic-tac-toe
 
-A two-player tic-tac-toe game for the terminal, written in Java. Two people can play at the same keyboard or in two terminals connected by a socket. The game's text is in Brazilian Portuguese.
+A two-player tic-tac-toe game. It started as a Java program for the terminal, and a web version in TypeScript is being built to replace it. The game's text is in Brazilian Portuguese.
 
-A web version is planned to replace it: local matches in one browser, and online matches in a room joined by a link. See the [spec](https://github.com/fabriciolelis/tic-tac-toe/issues/15) for what it will do. No web code has landed yet.
+In the web version, two people can play one local match in the browser. Online matches, in a room joined by a link, are planned. See the [spec](https://github.com/fabriciolelis/tic-tac-toe/issues/15) for what it will do.
 
-## Run it
+## Web version
+
+You need Node.js 26 or later.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the address it prints.
+
+These are the checks that run on every pull request:
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
+
+The last one plays matches in a real browser. Run `npx playwright install chromium` once before it.
+
+## Console version
 
 You need a JDK. The commands below were tested with JDK 21. Compile from the root of the repository:
 
