@@ -1,0 +1,99 @@
+:root {
+  --bg: #f6f5f2;
+  --fg: #1c1b19;
+  --muted: #6f6b63;
+  --card: #fff;
+  --line: #d9d5cc;
+  --x: #d1495b;
+  --o: #1f7a8c;
+  --win: #ffe9a8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 16px/1.4 system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+button {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: #fff;
+}
+
+button.big {
+  width: 100%;
+  padding: 22px;
+  font-size: 20px;
+}
+
+button.big:disabled {
+  color: var(--muted);
+}
+
+button small {
+  display: block;
+  font-size: 13px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1;
+}
+
+/* A mark must not stretch its row, or the board would shift on every move. */
+.cell {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cell.X {
+  color: var(--x);
+}
+
+.cell.O {
+  color: var(--o);
+}
+
+.cell.win {
+  background: var(--win);
+}
