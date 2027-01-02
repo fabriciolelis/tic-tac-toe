@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { createMatch, play, type Match } from '../rules/match'
+import { createMatch, makeMove, type Match } from '../rules/match'
 import { BoardView } from './BoardView'
 
 export function LocalMatchScreen() {
   const [match, setMatch] = useState(() => createMatch('X'))
 
   function move(cell: number) {
-    const outcome = play(match, cell)
+    const outcome = makeMove(match, cell)
     if (outcome.ok) setMatch(outcome.match)
   }
 

@@ -6,7 +6,7 @@ const HIGHLIGHT = 'rgb(255, 233, 168)'
 const cell = (page: Page, number: number) =>
   page.getByRole('button', { name: new RegExp(`^casa ${number}\\b`) })
 
-async function play(page: Page, cells: number[]) {
+async function makeMoves(page: Page, cells: number[]) {
   for (const number of cells) await cell(page, number).click()
 }
 
@@ -32,7 +32,7 @@ test('two players take turns until X wins', async ({ page }) => {
   await expect(cell(page, 4)).toHaveText('O')
   await expect(page.getByRole('heading', { name: 'Vez de X' })).toBeVisible()
 
-  await play(page, [2, 5, 3])
+  await makeMoves(page, [2, 5, 3])
   await expect(page.getByRole('heading', { name: 'X venceu!' })).toBeVisible()
   for (const number of [1, 2, 3]) {
     await expect(cell(page, number)).toHaveCSS('background-color', HIGHLIGHT)

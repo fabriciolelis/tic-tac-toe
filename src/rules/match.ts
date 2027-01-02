@@ -36,7 +36,7 @@ export type MoveOutcome =
   | { readonly ok: true; readonly match: Match }
   | { readonly ok: false; readonly reason: Rejection }
 
-export function play(match: Match, cell: number): MoveOutcome {
+export function makeMove(match: Match, cell: number): MoveOutcome {
   if (match.result) return { ok: false, reason: 'match-over' }
 
   const current = match.board[cell]
